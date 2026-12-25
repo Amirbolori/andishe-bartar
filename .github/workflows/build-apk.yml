@@ -28,8 +28,34 @@ jobs:
       - name: Create Android project
         run: |
           S=app/src/main
-          mkdir -p $S/assets $S/java/ir/andishe/bartar $S/res/drawable
+          mkdir -p $S/assets $S/java/ir/andishe/bartar
+
           cp index.html $S/assets/index.html
+
+          python3 -m pip install Pillow
+
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+
+          img = Image.open("icon.png").convert("RGBA")
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
+
+          for folder, size in sizes.items():
+              path = "app/src/main/res/" + folder
+              os.makedirs(path, exist_ok=True)
+              resized = img.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(path + "/ic_launcher.png")
+
+          print("Launcher icons created successfully")
+          PY
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -60,8 +86,8 @@ jobs:
                   applicationId 'ir.andishe.bartar'
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '1.1'
               }
           }
           EOF
@@ -70,6 +96,8 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <application
                   android:label="اندیشه برتر"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar">
                   <activity
                       android:name=".MainActivity"
