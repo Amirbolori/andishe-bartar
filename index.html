@@ -1,0 +1,240 @@
+دکمهٔ **کپی** بالای کادر زیر را بزنید. در این کد یک خطا هم اصلاح شده که باعث می‌شد **کادر جستجو کار نکند**، پس از همین نسخه استفاده کنید.
+
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اندیشه برتر</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif}
+body{margin:0;background:#f1f5f9;color:#1e293b;padding-bottom:80px}
+header{background:#1d4ed8;color:#fff;padding:16px;text-align:center;font-size:19px;font-weight:bold}
+main{padding:12px}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+input,select,textarea{width:100%;padding:10px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:#fff}
+button{border:0;border-radius:8px;padding:9px 12px;margin:2px;background:#1d4ed8;color:#fff;font-size:14px}
+.red{background:#dc2626}.green{background:#16a34a}.gray{background:#64748b}
+small{color:#64748b;line-height:1.8}
+summary{font-weight:bold;padding:4px 0 10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #cbd5e1}
+nav button{flex:1;background:none;color:#64748b;padding:16px 0;margin:0;font-size:12px}
+nav .on{color:#1d4ed8;font-weight:bold}
+</style>
+</head>
+<body>
+<header>باشگاه اندیشه برتر</header>
+<main id="m"></main>
+<nav id="n"></nav>
+<script>
+const KEY='andishe';
+const D={bc:'بتل/کلاسیک',sp:'اسپید',both:'هر دو رشته'};
+const G=['E','D','C','B','A'];
+const ST=['در حال تمرین','نیاز به اصلاح','تسلط کامل'];
+const tabs={students:'هنرجویان',att:'حضور',moves:'حرکات',money:'مالی',report:'گزارش',more:'بیشتر'};
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const lat=s=>String(s??'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+const num=s=>Number(lat(s).replace(/[^0-9]/g,''))||0;
+const dec=s=>Number(lat(s).replace(/[٫,\/]/g,'.'))||0;
+const fa=n=>Number(n||0).toLocaleString('fa-IR');
+const day=()=>new Date().toLocaleDateString('fa-IR');
+const mk=s=>{const p=lat(s).split('/');return p[0]+'/'+(p[1]||'').padStart(2,'0')};
+const month=()=>mk(day());
+const empty='<div class="card">موردی ثبت نشده است.</div>';
+let last=0;
+const nid=()=>last=Math.max(last+1,Date.now());
+
+const seed=[
+['bc','E','Fish (ماهی)','باز و بسته کردن هم‌زمان پاها بین موانع'],
+['bc','E','Snake (مار)','عبور مارپیچ با پاها پشت سر هم'],
+['bc','E','Cross (ضربدر)','ضربدر کردن و باز کردن پاها'],
+['bc','D','Back Fish','اجرای ماهی رو به عقب'],
+['bc','D','Back Snake','اجرای مار رو به عقب'],
+['bc','D','Back Cross','اجرای ضربدر رو به عقب'],
+['bc','D','One Foot','اسلالوم تک‌پا رو به جلو'],
+['bc','C','Back One Foot','اسلالوم تک‌پا رو به عقب'],
+['bc','C','Crazy','ترکیب ضربدر و تغییر جهت'],
+['bc','C','Sun','حرکت چرخشی دور موانع'],
+['bc','C','Mabrouk','حرکت ترکیبی با پاهای ضربدری'],
+['bc','B','Wiper','حرکت برف‌پاک‌کنی تک‌پا'],
+['bc','B','Toe Wheeling','حرکت روی چرخ جلو'],
+['bc','B','Heel Wheeling','حرکت روی چرخ عقب'],
+['bc','A','Seven','چرخش پیاپی تک‌چرخ'],
+['bc','A','Christie','حرکت نشسته با یک پای کشیده'],
+['sp','E','وضعیت پایه','زانوی خم، تعادل و نگاه رو به جلو'],
+['sp','E','استارت','واکنش و گام‌های اول'],
+['sp','D','شتاب‌گیری','رسیدن به سرعت پیش از مانع اول'],
+['sp','D','اسلالوم تک‌پا','عبور تک‌پا با سرعت کنترل‌شده'],
+['sp','C','ورود به موانع','انتقال از شتاب به تک‌پا'],
+['sp','C','ریتم','حفظ ریتم یکنواخت بین موانع'],
+['sp','B','اجرای بدون خطا','عبور سریع بدون برخورد با مانع'],
+['sp','B','خط پایان','حفظ سرعت و تک‌پا تا پایان'],
+['sp','A','اجرای کامل مسابقه‌ای','استارت تا پایان با ثبت زمان']];
+
+function fix(d){
+  for(const k of ['students','classes','assign','tx','records'])if(!Array.isArray(d[k]))d[k]=[];
+  d.att=d.att||{};d.fees=d.fees||{};
+  if(!Array.isArray(d.moves))d.moves=seed.map(x=>({id:nid(),disc:x[0],grade:x[1],name:x[2],desc:x[3]}));
+  d.students.forEach(s=>{s.disc=s.disc||'bc';s.fee=s.fee||0;s.level=s.level||s.group||'';if(s.active===undefined)s.active=true});
+  return d;
+}
+let db=fix(JSON.parse(localStorage.getItem(KEY)||'{}'));
+let tab='students',cur=null,q='',fd='',fg='',rm=month(),editMove=null;
+function store(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('ذخیره انجام نشد!')}}
+store();
+const save=()=>{store();draw()};
+const stu=id=>db.students.find(s=>s.id===id);
+const mov=id=>db.moves.find(x=>x.id===id);
+const act=()=>db.students.filter(s=>s.active);
+const opts=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===String(v)?'selected':''}>${esc(t)}</option>`).join('');
+const gopts=v=>G.map(g=>`<option ${g===v?'selected':''}>${g}</option>`).join('');
+const sum=a=>a.reduce((t,x)=>t+x.amount,0);
+const paid=(id,m)=>sum(db.tx.filter(t=>t.type==='in'&&t.sid===id&&t.month===m));
+const debt=(s,m)=>Math.max(0,s.fee-paid(s.id,m));
+const present=(id,m)=>Object.keys(db.att).filter(d=>mk(d)===m&&db.att[d][id]).length;
+const go=t=>{tab=t;cur=null;q='';fd='';fg='';editMove=null;draw();scrollTo(0,0)};
+const open_=id=>{tab='students';cur=id;draw();scrollTo(0,0)};
+function del(type,id){if(confirm('حذف شود؟')){db[type]=db[type].filter(x=>x.id!==id);save()}}
+
+function form(s={}){return `<input id="name" placeholder="نام و نام خانوادگی" value="${esc(s.name)}">
+<input id="phone" type="tel" placeholder="شماره تماس" value="${esc(s.phone)}">
+<input id="parent" placeholder="نام و تماس ولی" value="${esc(s.parent)}">
+<input id="birth" placeholder="تاریخ تولد" value="${esc(s.birth)}">
+<select id="disc">${opts(D,s.disc||'bc')}</select>
+<input id="level" placeholder="کلاس یا سطح" value="${esc(s.level)}">
+<input id="fee" inputmode="numeric" placeholder="شهریه ماهانه (تومان)" value="${s.fee||''}">
+<textarea id="note" placeholder="یادداشت یا نکات پزشکی">${esc(s.note)}</textarea>`}
+function saveStudent(id){
+  const o={name:val('name'),phone:val('phone'),parent:val('parent'),birth:val('birth'),disc:val('disc'),level:val('level'),fee:num(val('fee')),note:val('note')};
+  if(!o.name)return alert('نام را وارد کنید');
+  if(id)Object.assign(stu(id),o);else db.students.push({id:nid(),active:true,joined:day(),...o});
+  save();
+}
+function bulk(){
+  const rows=val('bulk').split('\n').map(x=>x.split(/[,،\t]/).map(y=>y.trim())).filter(x=>x[0]);
+  if(!rows.length)return alert('فهرست خالی است');
+  rows.forEach(r=>db.students.push({id:nid(),name:r[0],phone:r[1]||'',disc:val('bdisc'),level:'',fee:num(val('bfee')),active:true,joined:day()}));
+  alert(fa(rows.length)+' هنرجو اضافه شد');save();
+}
+function delStudent(id){
+  if(!confirm('هنرجو و سوابق آموزشی او حذف شود؟ سوابق مالی باقی می‌ماند.'))return;
+  db.tx.forEach(t=>{if(t.sid===id)t.note=(stu(id).name+' '+(t.note||'')).trim()});
+  db.students=db.students.filter(s=>s.id!==id);
+  db.assign=db.assign.filter(a=>a.sid!==id);
+  db.records=db.records.filter(r=>r.sid!==id);
+  Object.values(db.att).forEach(a=>delete a[id]);
+  cur=null;save();
+}
+function addAssign(sid){
+  const mid=Number(val('mid'));
+  if(!mid)return;
+  if(db.assign.some(a=>a.sid===sid&&a.mid===mid))return alert('قبلاً اختصاص داده شده است');
+  db.assign.push({id:nid(),sid,mid,status:0,date:day()});save();
+}
+function setStatus(id,v){const a=db.assign.find(x=>x.id===id);a.status=Number(v);a.date=day();save()}
+function addRecord(sid){
+  const time=dec(val('time')),cones=num(val('cones'));
+  if(!time)return alert('زمان را وارد کنید');
+  db.records.push({id:nid(),sid,time,cones,total:+(time+cones*0.2).toFixed(3),date:day()});save();
+}
+function profile(){
+  const s=stu(cur);if(!s){cur=null;return students()}
+  const as=db.assign.filter(a=>a.sid===s.id&&mov(a.mid));
+  const rec=db.records.filter(r=>r.sid===s.id).sort((a,b)=>a.total-b.total);
+  const av=db.moves.filter(x=>(s.disc==='both'||x.disc===s.disc)&&!as.some(a=>a.mid===x.id));
+  return `<button class="gray" onclick="cur=null;draw()">بازگشت</button>
+  <div class="card"><b>${esc(s.name)}</b><br><small>${D[s.disc]} | ${esc(s.level)}<br>حضور این ماه: ${fa(present(s.id,month()))} جلسه<br>ماندهٔ شهریهٔ این ماه: ${fa(debt(s,month()))} تومان<br>تسلط کامل: ${fa(as.filter(a=>a.status===2).length)} از ${fa(as.length)} حرکت</small></div>
+  <div class="card"><b>اختصاص حرکت</b><br><br><select id="mid">${av.map(x=>`<option value="${x.id}">${x.grade} - ${esc(x.name)} (${D[x.disc]})</option>`).join('')}</select><button onclick="addAssign(${s.id})">اختصاص</button></div>
+  ${as.map(a=>`<div class="card"><div class="row"><b>${mov(a.mid).grade} - ${esc(mov(a.mid).name)}</b><button class="red" onclick="del('assign',${a.id})">حذف</button></div><select onchange="setStatus(${a.id},this.value)">${opts(ST,a.status)}</select><small>${a.date}</small></div>`).join('')}
+  ${s.disc!=='bc'?`<div class="card"><b>رکورد اسپید</b><br><br><input id="time" inputmode="decimal" placeholder="زمان به ثانیه، مثلاً 5.42"><input id="cones" inputmode="numeric" placeholder="تعداد خطای مانع"><button onclick="addRecord(${s.id})">ثبت رکورد</button>
+  ${rec.map((r,i)=>`<div class="row"><small>${i?'':'⭐ '}${fa(r.total)} ثانیه | خطا: ${fa(r.cones)} | ${r.date}</small><button class="red" onclick="del('records',${r.id})">حذف</button></div>`).join('')}</div>`:''}
+  <details class="card"><summary>ویرایش مشخصات</summary>${form(s)}<button onclick="saveStudent(${s.id})">ذخیره</button><button class="gray" onclick="stu(${s.id}).active=!stu(${s.id}).active;save()">${s.active?'غیرفعال کردن':'فعال کردن'}</button><button class="red" onclick="delStudent(${s.id})">حذف هنرجو</button></details>`;
+}
+function students(){return `<details class="card"><summary>+ افزودن هنرجو</summary>${form()}<button onclick="saveStudent()">ثبت</button></details>
+<details class="card"><summary>+ افزودن گروهی</summary><small>هر نفر در یک خط: نام، شماره تماس</small><textarea id="bulk" rows="6"></textarea><select id="bdisc">${opts(D,'bc')}</select><input id="bfee" inputmode="numeric" placeholder="شهریه ماهانه همه (تومان)"><button onclick="bulk()">افزودن همه</button></details>
+${filters('جستجوی نام یا شماره')}<div id="list"></div>`}
+const filters=p=>`<input placeholder="${p}" value="${esc(q)}" oninput="q=this.value;refresh()"><select onchange="fd=this.value;refresh()"><option value="">همه رشته‌ها</option>${opts({bc:D.bc,sp:D.sp},fd)}</select>`;
+const match=s=>(!fd||s.disc===fd||s.disc==='both')&&lat(s.name+' '+(s.phone||'')).includes(lat(q.trim()));
+function refresh(){
+  if(!$('list'))return;
+  let h='';
+  if(tab==='students'){
+    const a=db.students.filter(match);
+    h=`<small>تعداد: ${fa(a.length)}</small>`+(a.map(s=>`<div class="card row" onclick="open_(${s.id})"><div><b>${esc(s.name)}</b><br><small>${D[s.disc]} | ${esc(s.level)}${s.active?'':' | غیرفعال'}</small></div><span>‹</span></div>`).join('')||empty);
+  }
+  if(tab==='att'){
+    const t=db.att[day()]||{},a=act().filter(match);
+    h=`<div class="card"><b>${day()}</b> | حاضر: ${fa(act().filter(s=>t[s.id]).length)} از ${fa(act().length)}</div>`+(a.map(s=>`<div class="card row"><b>${esc(s.name)}</b><button class="${t[s.id]?'green':'gray'}" onclick="mark(${s.id})">${t[s.id]?'حاضر':'غایب'}</button></div>`).join('')||empty);
+  }
+  if(tab==='moves'){
+    const a=db.moves.filter(x=>(!fd||x.disc===fd)&&(!fg||x.grade===fg)&&(x.name+x.desc).toLowerCase().includes(q.trim().toLowerCase()));
+    h=`<small>تعداد: ${fa(a.length)}</small>`+(a.map(x=>`<div class="card"><b>${x.grade} - ${esc(x.name)}</b><br><small>${D[x.disc]}<br>${esc(x.desc)}<br>هنرجویان: ${fa(db.assign.filter(b=>b.mid===x.id).length)}</small><br><button onclick="editMove=${x.id};draw();scrollTo(0,0)">ویرایش</button><button class="red" onclick="delMove(${x.id})">حذف</button></div>`).join('')||empty);
+  }
+  $('list').innerHTML=h;
+}
+function mark(id){const d=day();db.att[d]=db.att[d]||{};db.att[d][id]=!db.att[d][id];store();refresh()}
+function moves(){
+  const x=mov(editMove)||{};
+  return `<details class="card" ${x.id?'open':''}><summary>${x.id?'ویرایش حرکت':'+ افزودن حرکت'}</summary><input id="mname" placeholder="نام حرکت" value="${esc(x.name)}"><select id="mdisc">${opts({bc:D.bc,sp:D.sp},x.disc)}</select><select id="mgrade">${gopts(x.grade)}</select><textarea id="mdesc" placeholder="توضیح و نکات آموزشی">${esc(x.desc)}</textarea><button onclick="saveMove()">ذخیره</button></details>
+  ${filters('جستجوی حرکت')}<select onchange="fg=this.value;refresh()"><option value="">همه گریدها (E ساده تا A دشوار)</option>${gopts(fg)}</select><div id="list"></div>`;
+}
+function saveMove(){
+  const o={name:val('mname'),disc:val('mdisc'),grade:val('mgrade'),desc:val('mdesc')};
+  if(!o.name)return alert('نام حرکت را وارد کنید');
+  if(editMove)Object.assign(mov(editMove),o);else db.moves.push({id:nid(),...o});
+  editMove=null;save();
+}
+function delMove(id){if(confirm('حرکت از بانک و پروندهٔ هنرجویان حذف شود؟')){db.moves=db.moves.filter(x=>x.id!==id);db.assign=db.assign.filter(a=>a.mid!==id);save()}}
+const mInput=()=>`<input value="${rm}" dir="ltr" onchange="setMonth(this.value)" placeholder="1404/01">`;
+function setMonth(v){v=mk(v);if(!/^\d{4}\/(0[1-9]|1[0-2])$/.test(v))alert('ماه را مانند 1404/01 وارد کنید');else rm=v;draw()}
+function addTx(){
+  const type=val('ttype'),amount=num(val('amount')),sid=type==='in'?Number(val('tsid'))||null:null;
+  if(!amount)return alert('مبلغ را وارد کنید');
+  db.tx.push({id:nid(),type,amount,sid,month:rm,date:day(),note:val('tnote')});save();
+}
+function money(){
+  const a=db.tx.filter(t=>t.month===rm),i=sum(a.filter(t=>t.type==='in')),o=sum(a.filter(t=>t.type==='out'));
+  return `<div class="card"><small>ماه مالی</small>${mInput()}<b>ورودی: ${fa(i)}<br>خروجی: ${fa(o)}<br>مانده: ${fa(i-o)} تومان</b></div>
+  <div class="card"><select id="ttype"><option value="in">ورودی (شهریه یا درآمد)</option><option value="out">خروجی (هزینه)</option></select><select id="tsid"><option value="">بدون هنرجو</option>${db.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input id="amount" inputmode="numeric" placeholder="مبلغ (تومان)"><input id="tnote" placeholder="توضیح"><button onclick="addTx()">ثبت تراکنش</button></div>
+  ${a.slice().reverse().map(t=>`<div class="card row"><div><b>${t.type==='in'?'ورودی':'خروجی'}: ${fa(t.amount)}</b><br><small>${esc(stu(t.sid)?.name)} ${esc(t.note)} | ${t.date}</small></div><button class="red" onclick="del('tx',${t.id})">حذف</button></div>`).join('')||empty}`;
+}
+function report(){
+  const a=db.tx.filter(t=>t.month===rm),i=sum(a.filter(t=>t.type==='in')),o=sum(a.filter(t=>t.type==='out'));
+  const ds=act().filter(s=>debt(s,rm)>0);
+  const lines=[`گزارش باشگاه اندیشه برتر - ${rm}`,`هنرجوی فعال: ${fa(act().length)}`,`بتل/کلاسیک: ${fa(act().filter(s=>s.disc!=='sp').length)} | اسپید: ${fa(act().filter(s=>s.disc!=='bc').length)}`,`ورودی: ${fa(i)} | خروجی: ${fa(o)} | مانده: ${fa(i-o)} تومان`,'',`بدهکاران (${fa(ds.length)} نفر، جمع ${fa(ds.reduce((t,s)=>t+debt(s,rm),0))} تومان):`,...ds.map(s=>`${s.name}: ${fa(debt(s,rm))}`),'','حضور و پیشرفت:',...act().map(s=>{const b=db.assign.filter(x=>x.sid===s.id);return `${s.name}: ${fa(present(s.id,rm))} جلسه، تسلط ${fa(b.filter(x=>x.status===2).length)} از ${fa(b.length)} حرکت`})];
+  return `<div class="card"><small>ماه گزارش</small>${mInput()}<textarea id="rep" rows="20" readonly>${esc(lines.join('\n'))}</textarea><button onclick="copy('rep')">کپی گزارش</button></div>`;
+}
+function copy(id){$(id).select();alert(document.execCommand('copy')?'کپی شد':'متن را دستی کپی کنید')}
+function addClass(){
+  if(!val('title'))return alert('نام کلاس را وارد کنید');
+  db.classes.push({id:nid(),title:val('title'),time:val('ctime'),coach:val('coach')});save();
+}
+function restore(){
+  try{
+    const d=JSON.parse(val('data'));
+    if(!Array.isArray(d.students))throw 0;
+    if(confirm('اطلاعات فعلی جایگزین شود؟')){db=fix(d);save()}
+  }catch(e){alert('متن پشتیبان معتبر نیست')}
+}
+function more(){return `<div class="card"><b>برنامه کلاس‌ها</b><br><br><input id="title" placeholder="نام کلاس"><input id="ctime" placeholder="روز و ساعت"><input id="coach" placeholder="نام مربی"><button onclick="addClass()">افزودن کلاس</button></div>
+${db.classes.map(c=>`<div class="card row"><div><b>${esc(c.title)}</b><br><small>${esc(c.time)} | مربی: ${esc(c.coach)}</small></div><button class="red" onclick="del('classes',${c.id})">حذف</button></div>`).join('')}
+<div class="card"><b>پشتیبان‌گیری</b><br><br><textarea id="data" rows="8" dir="ltr">${esc(JSON.stringify(db))}</textarea><button onclick="copy('data')">کپی پشتیبان</button><button class="gray" onclick="restore()">بازیابی</button></div>`}
+function draw(){
+  $('n').innerHTML=Object.keys(tabs).map(t=>`<button class="${t===tab?'on':''}" onclick="go('${t}')">${tabs[t]}</button>`).join('');
+  const v={students:()=>cur?profile():students(),att:()=>filters('جستجوی هنرجو')+'<div id="list"></div>',moves,money,report,more};
+  $('m').innerHTML=v[tab]();
+  refresh();
+}
+draw();
+</script>
+</body>
+</html>
+```
+
+**حالا:** در مخزن **Add file ← Create new file** را بزنید، نام را `index.html` بگذارید، کد را بچسبانید و **Commit changes** را بزنید. اگر این فایل را قبلاً ساخته‌اید، آن را باز کنید، علامت **مداد ✏️** را بزنید و کل متن قبلی را با این کد جایگزین کنید.
+
+بعد بنویسید **«مرحلهٔ ۴»**.
